@@ -3,30 +3,47 @@ import matplotlib.pyplot as plt
 from scipy.linalg import eigh_tridiagonal
 from scipy import optimize
 
+# define parameters for matplotlib plotting
 plt.rcParams.update({'font.size': 25})
 plt.rcParams['lines.linewidth'] = 4
 
+# This function takes iterable object "energy_spec" and plots it as a set of horizontal line
+# axs - axes defined through matplotlib.pyplot.subplots 
+# color - color of the lines
+# x_ax - range over which the horizontal line is to be displayed
 def plot_bound_states(energy_spec,axs,color,x_ax,style,transparency = 1,lab = None):
-   
+
     # Plot horizontal bars
     for i in range(len(energy_spec)-1):
         axs.hlines(energy_spec[i], x_ax[0], x_ax[-1], color=color,ls = style,alpha = transparency)
 
+    #plot the last horizontal bar outside of the loop to add label
     axs.hlines(energy_spec[-1], x_ax[0], x_ax[-1], color=color, ls = style,alpha = transparency,label = lab)
 
-def hamiltonian_spectrum(N,x_lower,x_upper,potential) -> tuple:
-	delta_x = (x_upper - x_lower)/N
+# Calculates energy spectrum and eigenvectors of hamiltonian defined in the finite difference framework
+# N - number of grid points
+# x_lower - lower boundary of the discretized axis
+# x_upper - upper boundary of the discretized axis
+# potential - array of length N, which corresponds to the potential evaluated at N points evenly space beggining at x_lower till x_upper
+def hamiltonian_spectrum(N:int,x_lower:float,x_upper:float,potential) -> tuple:
 
+    # discretization step
+	delta_x = (x_upper - x_lower)/(N-1)
+
+    # define diagonal and off diagonal elements of the hamiltonian according to the finite elements scheme
 	diagonal = potential + np.ones((N,))/delta_x**2
 	off_diag = -np.ones((N-1,))/(2*delta_x**2)
 
+    # use function eigh_trigiadonal that computes eigenvalues and eigenvectors of tridiagonal matrix
 	energy_spectrum = eigh_tridiagonal(diagonal,off_diag,eigvals_only=False)
-
 
 	return energy_spectrum
 
-
-def exact_solution_well(V0,delta,visual = False) -> np.array:
+# Calculates energy of the bound states for finite potential well with width 2*a, where a is the natural unit of the problem
+# V0 is the depth of the potential
+# delta is included for numerical convenience, because we deal with diverging functions, delta determines how close to the divergent point do we want to evaluate the function
+# if visual is set to True, the problem is graphically shown
+def exact_solution_well(V0:float,delta:float,visual = False) -> np.array:
     roots = []
     radius = 2*V0
     
@@ -73,20 +90,34 @@ def exact_solution_well(V0,delta,visual = False) -> np.array:
 
     return np.array(roots)**2/2 - V0
 
-def potential_strength_dependence(multiplication,number_of_points,potential,number_of_states):
+# this function is used to check the dependence of the energy spectrum on the strength of the potential
+# multiplication - multiplication*potential will be the maximum strength of the potential that will be examined by the function
+# number_of_points - how many intermediate evaluations between 1*pontential and maultiplication*potential
+# potential - array of length N, which corresponds to the potential evaluated at N points evenly space beggining at x_lower till x_upper
+# number_of_states - how many eigenvalues are to be saved (starting from the lowest)
+def potential_strength_dependence(multiplication:float,number_of_points:int,potential,number_of_states:int):
 
+    # initialize array in which results are going to be stored
 	result = np.zeros((number_of_points,number_of_states))
+
+    # define the multiplicative factors
 	multiplicative_factor = np.linspace(1,multiplication,number_of_points)
 
+    # calculate spectrum for different potential strengths
 	for i in range(len(multiplicative_factor)):
 		calculated_spectrum = hamiltonian_spectrum(N,x_low,x_upp,multiplicative_factor[i]*V2)[0][:number_of_states]
 		result[i,:] = calculated_spectrum
 
 	return (multiplicative_factor,result)
 
-if __name__ == "main":
+if __name__ == "__main__":
+
+    ###############################################################################
+    #################             Implementation               ####################
+    ###############################################################################
 
 
+    # define parameters 
     N = 1000
     a = 1
     x_low = -3*(np.pi/2+1)
@@ -94,7 +125,7 @@ if __name__ == "main":
     # x_low = -5
     # x_upp = 5
     V0 = 1
-    q = 1 #5e-2
+    q = 1 
 
     x_ax = np.linspace(x_low,x_upp,N)
     V1 = np.zeros((N,))
@@ -102,15 +133,19 @@ if __name__ == "main":
 
     V2 = V0*np.sin(q*x_ax)**2
 
+
     ##############################################################################################
     #####################         Finite potential well         ##################################
     ##############################################################################################
 
+    # # calculate spectrum
     # exact_spectrum = exact_solution_well(V0,1e-3)
     # calculated_spectrum = hamiltonian_spectrum(N,x_low,x_upp,V1)[0][:len(exact_spectrum)]
+
     # # print(calculated_spectrum)
     # # print(exact_spectrum)
 
+    # # plot results
     # fig,axs = plt.subplots(figsize = (12,8))
 
     # plot_bound_states(calculated_spectrum,axs,"k",x_ax,":",lab = "Calculated")
@@ -132,10 +167,12 @@ if __name__ == "main":
     #####################         Sine potential         ##################################
     ##############################################################################################
 
+    # # calculate spectrum of 
     # calculated_spectrum, eigvecs = hamiltonian_spectrum(N,x_low,x_upp,V2)
     # calculated_spectrum = calculated_spectrum[calculated_spectrum < V0]
     # print(calculated_spectrum)
 
+    # # plot the results
 
     # fig,axs = plt.subplots(figsize = (12,8))
 
@@ -145,8 +182,8 @@ if __name__ == "main":
     # axs.set_xlabel("x [$1/q$]")
     # axs.set_ylabel("E [$e$]")
 
-    # plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.1potential_sin_bound_states_5.png')
-    # np.savetxt('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.1potential_sin_bound_states_5.csv', calculated_spectrum, delimiter=',', header='calculated_spectrum', comments='V0 = 1, x_lower = -5, x_upper = 5, N = 10, q = 1')
+    # # plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.1potential_sin_bound_states_5.png')
+    # # np.savetxt('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.1potential_sin_bound_states_5.csv', calculated_spectrum, delimiter=',', header='calculated_spectrum', comments='V0 = 1, x_lower = -5, x_upper = 5, N = 10, q = 1')
     # plt.legend()
     # plt.show()
 
@@ -155,19 +192,20 @@ if __name__ == "main":
     ####################### V0 dependence  ###################################
     ##########################################################################
 
-    V0_change, energy_spectrum = potential_strength_dependence(10,100,V2,7)
+    # # calculate energy spectrum dependence on the potential strength
+    # V0_change, energy_spectrum = potential_strength_dependence(10,100,V2,7)
 
+    # # plot the results
+    # fig,axs = plt.subplots(figsize = (12,8))
 
-    fig,axs = plt.subplots(figsize = (12,8))
+    # axs.plot(V0_change,energy_spectrum)
+    # axs.plot(V0_change,V0_change, linestyle = ":", label = "bound state separation")
+    # axs.set_xlabel(r"$V_0$ [e]")
+    # axs.set_ylabel(r"energy spectrum [$e$]")
+    # axs.set_ylim(0,5)
+    # plt.legend()
 
-    axs.plot(V0_change,energy_spectrum)
-    axs.plot(V0_change,V0_change, linestyle = ":", label = "bound state separation")
-    axs.set_xlabel(r"$V_0$ [e]")
-    axs.set_ylabel(r"energy spectrum [$e$]")
-    axs.set_ylim(0,5)
-    plt.legend()
+    # # np.savetxt('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.1potential_sin_V0_5_dependence.csv', np.column_stack((V0_change, energy_spectrum)), delimiter=',', header='calculated_spectrum', comments='')
+    # # plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.1potential_sin_V0_5_dependence.png')
 
-    np.savetxt('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.1potential_sin_V0_5_dependence.csv', np.column_stack((V0_change, energy_spectrum)), delimiter=',', header='calculated_spectrum', comments='')
-    plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.1potential_sin_V0_5_dependence.png')
-
-    plt.show()
+    # plt.show()
