@@ -93,31 +93,28 @@ def get_roots(xf_vector,E,x_upper:float,x_lower:float,N:int,V0:float):
     roots = []
 
     # iterate through the points in the vector of final wavefunction points
-	for i in range(1,len(xf_vector)):
+    for i in range(1,len(xf_vector)):
         # check if wavefunction for two neighbouring energies has different sign
-		if xf_vector[i]*xf_vector[i-1] < 0:
+    	if xf_vector[i]*xf_vector[i-1] < 0:
             # correctly sort upper and lower energy
-			tmp = [E[i],E[i-1]]
-			tmp.sort()
+    		tmp = [E[i],E[i-1]]
+    		tmp.sort()
 
-			lower,upper = tmp
+    		lower,upper = tmp
             # perform root finding algorithm
-			roots.append(optimize.brentq(solve_well_xf,lower,upper,args = (x_upper,x_lower,N,V0)))
+    		roots.append(optimize.brentq(solve_well_xf,lower,upper,args = (x_upper,x_lower,N,V0)))
 
-	return roots
+    return roots
 
 
 
 if __name__ == "__main__":
 
-
-
-
     # define parameters
     V0 = 10
     N = 800
     x_lower = -4
-    x_upper = 4
+    x_upper = 5
     dx = (x_upper - x_lower)/(N - 1)
 
     x_ax = np.linspace(x_lower,x_upper,N)
@@ -137,19 +134,19 @@ if __name__ == "__main__":
     ############################### first part of the exercise    #########################################
     #######################################################################################################
 
-    # fig,axs = plt.subplots(figsize = (12,8))
+    fig,axs = plt.subplots(figsize = (12,8))
 
-    # axs.plot(E,psi_xf)
-    # axs.set_ylim(-100,100)
-    # axs.set_xlabel(r"E [$e$]")
-    # axs.set_ylabel(r"$\Psi(x_f)$ [$l$]")
+    axs.plot(E,psi_xf)
+    axs.set_ylim(-100,100)
+    axs.set_xlabel(r"E [$e$]")
+    axs.set_ylabel(r"$\Psi(x_f)$ [$\sqrt{l}$]")
+    # axs.set_yscale("symlog")
+    data = np.column_stack((E,psi_xf))
 
-    # data = np.column_stack((E,psi_xf))
+    plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.2_xf5_vary.png')
+    np.savetxt('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.2_xf5_vary.csv', data, delimiter=',', header='energy,xf', comments='V0 = 10, x_lower = -4, x_upper = 5, N = 1000')
 
-    # plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.2_xf5_vary.png')
-    # np.savetxt('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.2_xf5_vary.csv', data, delimiter=',', header='energy,xf', comments='V0 = 10, x_lower = -4, x_upper = 5, N = 1000')
-
-    # plt.show()
+    plt.show()
 
     #######################################################################################################
     ############################### second part of the exercise    ########################################
@@ -174,35 +171,35 @@ if __name__ == "__main__":
     ############################### third part of the exercise    ########################################
     #######################################################################################################
 
-    fig,axs = plt.subplots(figsize = (12,8))
+    # fig,axs = plt.subplots(figsize = (12,8))
 
-    plot_bound_states(roots,axs,"k",x_ax,":",lab = "Eigenenergies")
-    wavefuncs = np.zeros((N,len(roots)))
+    # plot_bound_states(roots,axs,"k",x_ax,":",lab = "Eigenenergies")
+    # wavefuncs = np.zeros((N,len(roots)))
 
-    for i in range(len(roots)):
-    	psi = solve_well(roots[i],x_upper,x_lower,N,V0)
-    	psi = psi/np.max(psi)
-    	norm = np.sum(psi**2)*dx
-    	psi = psi/norm
-    	wavefuncs[:,i] = psi
-    	axs.plot(x_ax,psi**2 + roots[i])
+    # for i in range(len(roots)):
+    # 	psi = solve_well(roots[i],x_upper,x_lower,N,V0)
+    # 	psi = psi/np.max(psi)
+    # 	norm = np.sum(psi**2)*dx
+    # 	psi = psi/norm
+    # 	wavefuncs[:,i] = psi
+    # 	axs.plot(x_ax,psi**2 + roots[i])
 
-    data = np.column_stack((x_ax,wavefuncs))
+    # data = np.column_stack((x_ax,wavefuncs))
 
-    header_str = ""
-    for root in roots:
-    	header_str = header_str + str(root)
-
-
-
-    axs.plot(x_ax,potential)
-    axs.set_xlabel(r"x [$l$]")
-    axs.set_ylabel(r"E [$e$]")
-    plt.legend()
-
-    # np.savetxt('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.2_wavefuncs.csv', data, delimiter=',', header='--,'+ header_str, comments='V0 = 10, x_lower = -4, x_upper = 4, N = 10')
-    # plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.2_wavefuncs.png')
+    # header_str = ""
+    # for root in roots:
+    # 	header_str = header_str + str(root)
 
 
-    plt.show()
+
+    # axs.plot(x_ax,potential)
+    # axs.set_xlabel(r"x [$l$]")
+    # axs.set_ylabel(r"E [$e$]")
+    # plt.legend()
+
+    # # np.savetxt('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.2_wavefuncs.csv', data, delimiter=',', header='--,'+ header_str, comments='V0 = 10, x_lower = -4, x_upper = 4, N = 10')
+    # # plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.2_wavefuncs.png')
+
+
+    # plt.show()
 

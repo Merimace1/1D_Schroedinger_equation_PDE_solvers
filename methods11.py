@@ -120,10 +120,10 @@ if __name__ == "__main__":
     # define parameters 
     N = 1000
     a = 1
-    x_low = -3*(np.pi/2+1)
-    x_upp = 3*(np.pi/2+1)
-    # x_low = -5
-    # x_upp = 5
+    # x_low = -3*(np.pi/2+1)
+    # x_upp = 3*(np.pi/2+1)
+    x_low = -5
+    x_upp = 5
     V0 = 1
     q = 1 
 
@@ -162,6 +162,38 @@ if __name__ == "__main__":
     # np.savetxt('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.1potential_well_bound_states_0.01.csv', data, delimiter=',', header='exact_spectrum,calculated_spectrum', comments='V0 = 10, x_lower = -5, x_upper = 5, N = 10')
 
     # plt.show()
+
+    ##############################################################################################
+    #####################           error finite well           ##################################
+    ##############################################################################################
+
+    N_values = np.linspace(10,N,100)
+    gs_energies = []
+    exact_spectrum = exact_solution_well(V0,1e-3)
+
+    fig,axs = plt.subplots(figsize = (12,8))
+
+    for i in N_values:
+        x_ax = np.linspace(x_low,x_upp,int(i))
+        V1 = np.zeros((int(i),))
+        V1[np.abs(x_ax) < a] = -V0
+        
+        gs_energies.append(hamiltonian_spectrum(int(i),x_low,x_upp,V1)[0][0])
+
+    data = np.column_stack(((x_upp-x_low)/N_values,-np.array(gs_energies)+exact_spectrum[0]))
+
+    axs.scatter(data[:,0],data[:,1])
+    # plt.yscale("log")
+    axs.set_xscale("log")
+    axs.set_xlabel(r"$\Delta x$")
+    axs.set_ylabel(r"$E_{calculated} - E_{exact}$")
+
+    plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.1error_scaling.png')
+    np.savetxt('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/error_scaling.csv', data, delimiter=',', header='delta_x,energy_calculated - energy_exact ', comments='V0 = 10, x_lower = -5, x_upper = 5')
+
+
+    plt.show()
+
 
     ##############################################################################################
     #####################         Sine potential         ##################################

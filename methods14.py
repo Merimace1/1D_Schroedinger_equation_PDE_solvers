@@ -2,6 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy import fft
 from matplotlib.animation import FuncAnimation
+from scipy.optimize import curve_fit
 plt.rcParams.update({'font.size': 25})
 plt.rcParams['lines.linewidth'] = 1.5
 
@@ -70,14 +71,14 @@ def solver_crank_nicolson(initial_state,hamiltonian,max_iter:int,time_step:float
 	result = np.zeros((max_iter//save_frequency + 1,size),dtype = complex)
 
 	#define evolution matrix
-	time_evol_matrix = np.diag(np.ones((size,))) - 1j*time_step*hamiltonian + 1/2*time_step**2*hamiltonian@hamiltonian
-	# forward_mat = np.diag(np.ones((N,))) + 1j*hamiltonian*dt/2
-	# backward_mat = np.diag(np.ones((N,))) - 1j*hamiltonian*dt/2
-	# time_evol_matrix = np.linalg.inv(forward_mat)@backward_mat
+	# time_evol_matrix = np.diag(np.ones((size,))) - 1j*time_step*hamiltonian + 1/2*time_step**2*hamiltonian@hamiltonian
+	forward_mat = np.diag(np.ones((N,))) + 1j*hamiltonian*dt/2
+	backward_mat = np.diag(np.ones((N,))) - 1j*hamiltonian*dt/2
+	time_evol_matrix = np.linalg.inv(forward_mat)@backward_mat
 
 
 	for i in range(max_iter):
-		current_state = time_evol_matrix@current_state
+		current_state = np.dot(time_evol_matrix,current_state)
 		# current_state = np.linalg.solve(forward_mat, np.dot(backward_mat,current_state))
 		if i%save_frequency == 0:
 			result[i//save_frequency,:] = current_state
@@ -194,7 +195,7 @@ def compute_error(method:str,initial_state,dt:float,number_of_steps:int,hamilton
 if __name__ == "__main__":
 
 	#define parameters
-	
+
 	N = 20
 	V = 2
 	t = 10
@@ -251,41 +252,67 @@ if __name__ == "__main__":
 	##################################################################################################
 
 
-	time_steps = np.linspace(dt,dt*1000,1000)
-	final_T = dt
+	time_steps = np.linspace(dt,dt*100,100)
+	final_T = 1e-1
 	errors_euler = []
 	errors_cn = []
 	errors_so = []
 
 	for time_step in time_steps:
-		steps = 1
+		steps = 1 #int(final_T//time_step)
 		errors_euler.append(compute_error("Euler",init_state,time_step,steps,hamiltonian))
 		errors_cn.append(compute_error("Crank-Nicolson",init_state,time_step,steps,hamiltonian))
 		errors_so.append(compute_error("split-operator",init_state,time_step,steps,hamiltonian,position_hamiltonian,momentum_hamiltonian))
 
-	fig,axs = plt.subplots(figsize = (12,8))
-
-	axs.plot(time_steps,errors_euler, label = 'euler')
-	axs.plot(time_steps,errors_cn, label = 'CN')
-	axs.plot(time_steps,errors_so, label = 'split operator')
-	axs.set_yscale("log")
-	plt.legend()
-
-	plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.4errors_anal.png')
-	np.savetxt('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.4errors_anal.csv', np.column_stack((errors_euler,errors_cn,errors_so)), delimiter=',', header='euler,cn,split_operator', comments='')
-
-	plt.show()
-
 	# fig,axs = plt.subplots(figsize = (12,8))
 
-	# axs.plot(time_steps**2,errors_euler,label = "euler")
-	# axs.set_xlabel(r"$(\Delta t)^2$")
-	# axs.set_ylabel(r"$|\Psi_{euler} - \Psi_{exact}|$")
+	# axs.plot(time_steps,errors_euler, label = 'euler')
+	# axs.plot(time_steps,errors_cn, label = 'CN')
+	# axs.plot(time_steps,errors_so, label = 'split operator')
+	# axs.set_yscale("log")
 	# plt.legend()
 
-	# plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.4euler_scaling.png')
+	# plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.4errors_anal.png')
+	# np.savetxt('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.4errors_anal.csv', np.column_stack((errors_euler,errors_cn,errors_so)), delimiter=',', header='euler,cn,split_operator', comments='')
 
 	# plt.show()
+
+
+	errors_euler = np.array(errors_euler)
+	errors_cn = np.array(errors_cn) 
+	errors_so = np.array(errors_so)
+
+	def lin_func(x,A,B):
+		return A*x + B
+
+	euler_coef = curve_fit(lin_func,np.log(time_steps),np.log(errors_euler))[0]
+	cn_coef = curve_fit(lin_func,np.log(time_steps),np.log(errors_cn))[0]
+	so_coef = curve_fit(lin_func,np.log(time_steps),np.log(errors_so))[0]
+	print(euler_coef,cn_coef,so_coef)
+
+	# plt.plot(time_steps,lin_func(time_steps,euler_coef[0],euler_coef[1]),label = "euler",color = "g")
+	# plt.plot(time_steps,lin_func(time_steps,cn_coef[0],cn_coef[1]),label = "cn",color = "r")
+	# plt.plot(time_steps,lin_func(time_steps,so_coef[0],so_coef[1]),label = "so", color = "k")
+	# plt.scatter(time_steps,errors_euler, color = "g")
+	# plt.scatter(time_steps,errors_cn,color = "r")
+	# plt.scatter(time_steps,errors_so, color = "k")
+	# # plt.yscale("log")
+	# # plt.xscale("log")
+	# plt.legend()
+	# plt.show()
+
+
+
+	fig,axs = plt.subplots(figsize = (12,8))
+
+	axs.plot(time_steps**2,errors_euler,label = "euler")
+	axs.set_xlabel(r"$(\Delta t)^2$")
+	axs.set_ylabel(r"$|\Psi_{euler} - \Psi_{exact}|$")
+	plt.legend()
+
+	plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.4euler_scaling.png')
+
+	plt.show()
 
 	# fig,axs = plt.subplots(figsize = (12,8))
 
