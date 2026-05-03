@@ -3,17 +3,14 @@ import matplotlib.pyplot as plt
 from scipy import sparse
 import itertools
 from scipy.sparse.linalg import eigsh
-from methods11 import hamiltonian_spectrum
-from methods11 import plot_bound_states
 
 
-plt.rcParams['lines.linewidth'] = 2
 
 # function that evaluates matrix elements
 # N - number of basis states included
 # ket_index - index of the matrix
 # a_terms - combination of ladder operators, e.g. (1,1,-1) represents a*a*a^{\dag}, where a and a^{\dag} are anihliation and creation operators, respectively
-def mat_elems(N:int,ket_index:int,a_terms:list):
+def mat_elems(N:int,ket_index:int,a_terms:list) -> tuple:
     
     # copy index
     bra_index = ket_index
@@ -80,57 +77,16 @@ def second_order_correc(lamb,n):
     return first+second
 
 # performs permutations of tuples
-def get_square_terms(a_combinations):
+def generate_permutations(a_combinations):
 	a_terms = []
 	for term in a_combinations:
 	    for perm in set(itertools.permutations(term)):
 	        a_terms.append(perm)
 	return a_terms
 
+def generate_a_terms(N:int):
+    a_combinations = [ tuple(N*[1]) ]
+    for i in range(1,N+1):
+        a_combinations.append(tuple((N-i)*[1] + i*[-1]))
+    return generate_permutations(a_combinations)
 
-
-if __name__ == "__main__":
-
-    # define parameters
-    lmb = 4
-    ener = []
-    tmp = [(1,1,1,1),(1,1,1,-1),(1,1,-1,-1),(1,-1,-1,-1),(-1,-1,-1,-1)]
-    a_terms = get_square_terms(tmp)
-    N = 30
-    beginning = 4
-
-    # perform finite difference calculation to compare to the variational approach
-    x = np.linspace(-5,5,10000)
-    potential = 1/2*x**2 + lmb*x**4
-    fd_spec = hamiltonian_spectrum(10000,-5,5,potential)[0][:3:]
-
-
-    # iteratively increase basis size and save energy spectrum
-    for i in range(beginning,N+beginning):
-        hamilton = Hamiltonian(lmb,i,a_terms)
-        eigenvalues, eigenvectors = eigsh(hamilton, k=beginning-1, which='SM')
-        ener.append(eigenvalues)
-
-    number_of_vectors = np.arange(N) + beginning
-    ener = np.matrix(ener)
-
-    
-    # plot results
-    fig,axs = plt.subplots(figsize = (12,8))
-
-    for i in range(beginning-1):
-    	axs.plot(number_of_vectors,ener[:,i])
-
-    plot_bound_states(fd_spec,axs,"k",number_of_vectors,":",lab = "finite difference calculation")
-
-    axs.set_xlabel(r"N")
-    axs.set_ylabel("E [e]")
-    axs.set_yscale("log")
-    plt.legend()
-
-    data = np.column_stack((number_of_vectors,ener))
-
-    # plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.3.png')
-    # np.savetxt('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.3.csv', data, delimiter=',', header='N,1,2,3', comments='lmb = 4')
-
-    plt.show()

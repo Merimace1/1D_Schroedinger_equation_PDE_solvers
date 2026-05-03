@@ -3,8 +3,8 @@ import matplotlib.pyplot as plt
 from scipy import fft
 from matplotlib.animation import FuncAnimation
 from scipy.optimize import curve_fit
-plt.rcParams.update({'font.size': 25})
-plt.rcParams['lines.linewidth'] = 1.5
+
+
 
 # returns hamiltonian that performs time evolution
 # N - number of lattice sites
@@ -31,8 +31,8 @@ def Hamiltonian_lattice_harmonic(N:int,t:float,V:float) -> np.matrix:
 # max_iter - how many time evolution steps to perform
 # time_step - the small time increment by which we evolve at each time step
 # save_frequency - how often are wavefunctions saved
-def solver_euler(initial_state,hamiltonian,max_iter:int,time_step:float,save_frequency:int) -> np.matrix:
-
+def solver_euler(initial_state:np.array, hamiltonian:np.matrix, max_iter:int, time_step:float, save_frequency:int) -> np.matrix:
+ 
 	#determine size of the input state
 	size = len(initial_state)
 
@@ -60,7 +60,7 @@ def solver_euler(initial_state,hamiltonian,max_iter:int,time_step:float,save_fre
 # max_iter - how many time evolution steps to perform
 # time_step - the small time increment by which we evolve at each time step
 # save_frequency - how often are wavefunctions saved
-def solver_crank_nicolson(initial_state,hamiltonian,max_iter:int,time_step:float,save_frequency:int) -> np.matrix:
+def solver_crank_nicolson(initial_state:np.array, hamiltonian:np.matrix, max_iter:int, time_step:float, save_frequency:int) -> np.matrix:
 	#determine size of the input state
 	size = len(initial_state)
 
@@ -72,8 +72,8 @@ def solver_crank_nicolson(initial_state,hamiltonian,max_iter:int,time_step:float
 
 	#define evolution matrix
 	# time_evol_matrix = np.diag(np.ones((size,))) - 1j*time_step*hamiltonian + 1/2*time_step**2*hamiltonian@hamiltonian
-	forward_mat = np.diag(np.ones((N,))) + 1j*hamiltonian*dt/2
-	backward_mat = np.diag(np.ones((N,))) - 1j*hamiltonian*dt/2
+	forward_mat = np.diag(np.ones((size,))) + 1j*hamiltonian*time_step/2
+	backward_mat = np.diag(np.ones((size,))) - 1j*hamiltonian*time_step/2
 	time_evol_matrix = np.linalg.inv(forward_mat)@backward_mat
 
 
@@ -93,7 +93,7 @@ def solver_crank_nicolson(initial_state,hamiltonian,max_iter:int,time_step:float
 # max_iter - how many time evolution steps to perform
 # time_step - the small time increment by which we evolve at each time step
 # save_frequency - how often are wavefunctions saved
-def split_operator_evolution(initial_state,hamiltonian_position,hamiltonian_momemntum,max_iter,time_step,save_frequency) -> np.matrix:
+def split_operator_evolution(initial_state:np.array, hamiltonian_position,hamiltonian_momemntum,max_iter,time_step,save_frequency) -> np.matrix:
 
 	#determine size of the input state
 	size = len(initial_state)
@@ -129,7 +129,7 @@ def split_operator_evolution(initial_state,hamiltonian_position,hamiltonian_mome
 # initial_state - vector that encode wave function at time step 0
 # hamiltonian - hamiltonian that governs time evolution
 # final_time - to what time do we want to evolve the state itno
-def exact_solution(initial_state,hamiltonian,final_time:float):
+def exact_solution(initial_state:np.array, hamiltonian:np.matrix, final_time:float):
 
 	# get spectrum
 	eigenvals, eigenvecs = np.linalg.eig(hamiltonian)
@@ -142,17 +142,17 @@ def exact_solution(initial_state,hamiltonian,final_time:float):
 	return final_state
 
 # return squared absolute value of an array
-def squared_abs_value(x):
+def squared_abs_value(x:np.array) -> np.array:
 	return np.real(np.conjugate(x)*x)
 
 # displays animation of the resulting matrix from solver methods
-def plot_animation(results):
+def plot_animation(results,fig,ax):
 	T,N = np.shape(results)
 
 	x_values = np.arange(N)
 
 	# Set up the figure and axis
-	fig, ax = plt.subplots()
+	
 	line, = ax.plot(x_values, squared_abs_value(results[0,:]), color='b')
 
 	# Function to update the y-data for each frame
@@ -163,10 +163,9 @@ def plot_animation(results):
 	# Create the animation
 	ani = FuncAnimation(fig, update, frames=range(T), blit=True)
 
-	plt.plot(np.arange(N),((np.arange(N) - (N-1)/2)**2)*4/N**2)
-	# Show the animation
 	plt.show()
 
+	
 # computes the error of a given method
 # initial_state - vector that encode wave function at time step 0
 # number_of_steps - how many time evolution steps to perform
@@ -216,36 +215,36 @@ if __name__ == "__main__":
 	#############################   First part of the exercise   #####################################
 	##################################################################################################
 
-	# result = split_operator_evolution(init_state,position_hamiltonian,momentum_hamiltonian,T,dt,freq)
-	# result = solver_euler(init_state,hamiltonian,T,dt,freq)
-	# result = solver_crank_nicolson(init_state,hamiltonian,T,dt,freq)
+	result = split_operator_evolution(init_state,position_hamiltonian,momentum_hamiltonian,T,dt,freq)
+	result = solver_euler(init_state,hamiltonian,T,dt,freq)
+	result = solver_crank_nicolson(init_state,hamiltonian,T,dt,freq)
 
-	# result = np.zeros((T//freq + 1,N),dtype = complex)
-	# for i in range((T//freq +1)):
-	# 	result[i,:] = exact_solution(init_state,hamiltonian,i*freq *dt)
-
-
-
-	# print(np.linalg.norm(result[0]))
-	# print(np.linalg.norm(result[-1,:]))
+	result = np.zeros((T//freq + 1,N),dtype = complex)
+	for i in range((T//freq +1)):
+		result[i,:] = exact_solution(init_state,hamiltonian,i*freq *dt)
 
 
-	# # plot_animation(result)
 
-	# psi_squared = np.array([squared_abs_value(elem) for elem in result])
+	print(np.linalg.norm(result[0]))
+	print(np.linalg.norm(result[-1,:]))
 
-	# fig, axs = plt.subplots(figsize = (12,8))
 
-	# im = axs.imshow(psi_squared, cmap='viridis', aspect='auto',origin = "lower",extent=[1, N, 0, T*dt])  # You can change 'viridis' to other colormaps
-	# cbar = fig.colorbar(im, ax=axs) 
-	# axs.set_xlabel(r"$|\Psi|^2$")
-	# axs.set_ylabel("time")
-	# # axs.set_title("time evolution fo a wave function")
+	# plot_animation(result)
 
-	# plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.4exact.png')
-	# np.savetxt('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.4exact.csv', psi_squared, delimiter=',', header='', comments='')
+	psi_squared = np.array([squared_abs_value(elem) for elem in result])
 
-	# plt.show()
+	fig, axs = plt.subplots(figsize = (12,8))
+
+	im = axs.imshow(psi_squared, cmap='viridis', aspect='auto',origin = "lower",extent=[1, N, 0, T*dt])  # You can change 'viridis' to other colormaps
+	cbar = fig.colorbar(im, ax=axs) 
+	axs.set_xlabel(r"$|\Psi|^2$")
+	axs.set_ylabel("time")
+	# axs.set_title("time evolution fo a wave function")
+
+	plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.4exact.png')
+	np.savetxt('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.4exact.csv', psi_squared, delimiter=',', header='', comments='')
+
+	plt.show()
 
 	##################################################################################################
 	#############################          Error evaluation       ####################################
@@ -310,7 +309,7 @@ if __name__ == "__main__":
 	axs.set_ylabel(r"$|\Psi_{euler} - \Psi_{exact}|$")
 	plt.legend()
 
-	plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.4euler_scaling.png')
+	# plt.savefig('/home/merlin/Documents/school/Goettingen/computationalPhys/problem1/figures/1.4euler_scaling.png')
 
 	plt.show()
 
