@@ -26,9 +26,10 @@ if __name__ == "__main__":
     # result = solver_euler(init_state,hamiltonian,T,dt,freq)
     # result = solver_crank_nicolson(init_state,hamiltonian,T,dt,freq)
 
-    result = np.zeros((T//freq + 1,N),dtype = complex)
+
+    result_exact = np.zeros((T//freq + 1,N),dtype = complex)
     for i in range((T//freq +1)):
-        result[i,:] = exact_solution(init_state,hamiltonian,i*freq *dt)
+        result_exact[i,:] = exact_solution(init_state,hamiltonian,i*freq *dt)
 
 
 
@@ -36,15 +37,24 @@ if __name__ == "__main__":
     print(np.linalg.norm(result[-1,:]))
 
 
-    psi_squared = np.array([squared_abs_value(elem) for elem in result])
+    psi_squared_custom = np.array([squared_abs_value(elem) for elem in result])
+    psi_squared_exact = np.array([squared_abs_value(elem) for elem in result_exact])
 
-    fig, axs = plt.subplots(figsize = (12,8))
+    fig, axs = plt.subplots(1,2,figsize = (12,8))
 
-    im = axs.imshow(psi_squared, cmap='viridis', aspect='auto',origin = "lower",extent=[1, N, 0, T*dt])  
-    cbar = fig.colorbar(im, ax=axs) 
-    axs.set_xlabel(r"$|\Psi|^2$")
-    axs.set_ylabel("time")
-    axs.set_title("time evolution fo a wave function")
+
+    im_1 = axs[0].imshow(psi_squared_custom, cmap='viridis', aspect='auto',origin = "lower",extent=[1, N, 0, T*dt])  
+    cbar = fig.colorbar(im_1, ax=axs[0]) 
+    axs[0].set_xlabel(r"$|\Psi|^2$")
+    axs[0].set_ylabel("time")
+    axs[0].set_title("time evolution using custom method")
+
+
+    im_2 = axs[1].imshow(psi_squared_exact, cmap='viridis', aspect='auto',origin = "lower",extent=[1, N, 0, T*dt])  
+    cbar = fig.colorbar(im_2, ax=axs[1]) 
+    axs[1].set_xlabel(r"$|\Psi|^2$")
+    axs[1].set_ylabel("time")
+    axs[1].set_title("time evolution using exact method")
 
 
 
